@@ -1,0 +1,12 @@
+{
+  "name": "film-mate",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "dependencies": {
+    "@noble/hashes": "2.0.1",
+    "esbuild": "0.27.2"
+  }
+}

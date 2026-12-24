@@ -1,0 +1,1 @@
+{"tfjsVersion":"1.7.4","tmVersion":"2.4.19","packageVersion":"0.8.4-alpha2","packageName":"@teachablemachine/image","timeStamp":"2026-11-28T15:26:17.916Z","userMetadata":{},"modelName":"tm-my-image-model","labels":["Looking at the screen","Not looking at the screen","Person not in the frame"],"imageSize":224}
