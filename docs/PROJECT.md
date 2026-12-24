@@ -12,7 +12,7 @@ Příklad je smyšlený. Ve 02:15 divák označí scénu palcem dolů. V editoru
 
 | Role | Co má k dispozici | Hranice |
 |---|---|---|
-| Návštěvník | Katalog, veřejné recenze, přehrávání, ruční reakce, volitelná kamera, lokální průběh | Bez přihlášení nelze uložit koncept na server ani publikovat |
+| Návštěvník | Katalog, veřejné recenze, přehrávání, ruční reakce, volitelná kamera, lokální průběh | Bez přihlášení nelze uložit koncept ani publikovat. Lokální průběh se po přihlášení do účtu nepřenese |
 | Přihlášený divák | Vlastní knihovna, průběh, editor, návrh textu, otázky k recenzím | Nezíská přístup ke konceptům ostatních |
 | Autor | Veřejná přezdívka, hvězdičky, text, výběr scén, označení spoileru | Vlastnictví určuje účet, nikoli přezdívka |
 | Poskytovatel videa | Dodá přehrání podle vlastních pravidel | Externí přehrávač nemusí zpřístupnit přesnou pozici |
@@ -31,14 +31,16 @@ Ohlas neprovozuje distribuci filmů, nekontroluje licenci diváka, nesynchronizu
 | F06 | Uloží koncept a později jej publikuje | Koncept vidí jen vlastník. Po publikaci existuje jedna veřejná verze a koncept zmizí | film.test.js |
 | F07 | Otevře společný a vlastní graf | Pouze společný graf může označit odhad vyvrcholení a konce | timeline.test.js |
 | F08 | Přijdou opakovaně stejné souhrny | Další doručení stejné revize nezmění počet příspěvků | film.test.js |
-| F09 | Čtenář požádá o shrnutí | Při dostupné platné kopii ji dostane bez nového volání modelu. Po změně recenze se kopie zneplatní | film.test.js, P5 |
+| F09 | Čtenář otevře detail filmu s veřejným grafem | Zobrazí se shrnutí. Platná uložená kopie se použije bez nového volání modelu. Po změně recenze se kopie zneplatní | film.test.js, P5 |
 | F10 | Uživatel dokončí film | Doporučení vyloučí dokončený titul. Zdůvodnění popíše použitý signál | recommend.test.js, M6 |
+
+Označení P a názvy souborů odkazují na automatické testy, označení M na [ruční zkoušky](TESTING.md#ruční-zkoušky-k-provedení). Ruční zkoušky zatím nemají zapsaný výsledek.
 
 ## Průchod editorem
 
 Vstup vede z detailu filmu, z vlastní recenze nebo z výsledků sledování. Nepřihlášený uživatel nejdřív uvidí přihlášení. `pending` drží film a značky v paměti do úspěšného přihlášení. Zrušení dialogu požadavek ruší. Obnovení stránky není mechanismus ukládání rozepsaného textu.
 
-Editor dá přednost konceptu před veřejnou verzí. Vybrané scény z ní ponechá zaškrtnuté. Další značky z přehrávání porovná podle druhu a sekundy, připojí je bez výběru a omezí seznam na 150. Ručně vložená scéna má druh `note`. Zápis komentáře scénu zaškrtne. Před publikací lze volbu zrušit. Nezaškrtnutý komentář se neodešle s recenzí a jeho nové znění se tímto krokem trvale neukládá.
+Editor dá přednost konceptu před veřejnou verzí. Vybrané scény z ní ponechá zaškrtnuté. Další značky z přehrávání porovná podle druhu a sekundy, připojí je bez výběru a omezí seznam na 150. Ručně vložená scéna má druh `note`. Zápis komentáře scénu zaškrtne. Před publikací lze volbu zrušit. Nezaškrtnuté scény se neuloží ani do konceptu, ani do veřejné recenze. Nově napsaný komentář k nim se po zavření editoru ztratí.
 
 Čas se zadává v sekundách nebo s dvojtečkami. Editor skládá složky postupným násobením šedesáti. Výsledek musí být celé číslo v rozsahu filmu. Náhled podporovaného zdroje začíná nejdříve na nule a končí přibližně pět sekund po značce. Přepnutí odstraní starý přehrávač. U externí služby se ukáže čas pro ruční přechod nebo volba souboru.
 

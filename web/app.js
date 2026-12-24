@@ -297,7 +297,7 @@ function login(create=false){
  pop(create?'Vytvořit účet':'Přihlášení',`<form id="account">
  <label>${create?'Přihlašovací jméno':'Přihlašovací jméno nebo e-mail'}
  <input type="text" name="identifier" required minlength="3" maxlength="${create?35:254}" ${create?'pattern="[A-Za-z0-9]{3,35}" title="Použij 3 až 35 písmen A–Z nebo číslic."':''} autocapitalize="none" spellcheck="false" autocomplete="username"></label>
- <label>Heslo<input name="password" type="password" required minlength="3" maxlength="128" autocomplete="${create?'new':'current'}-password"></label>
+ <label>Heslo<input name="password" type="password" required minlength="${create?15:3}" maxlength="128" autocomplete="${create?'new':'current'}-password"></label>
  ${create?'<small>Jméno i heslo musí mít alespoň 3 znaky. Pro přihlašovací jméno použij písmena A–Z nebo číslice.</small><label>Zobrazované jméno (nepovinné)<input name="displayName" autocomplete="nickname" maxlength="35" placeholder="Jméno nebo přezdívka"></label>':''}
  <p role="alert"></p>
  <button class="primary">${create?'Vytvořit účet':'Přihlásit se'}</button>
@@ -429,7 +429,7 @@ function play(f,seek,push=true){
  if(push&&location.hash!=='#watch/'+f.id)history.pushState(null,'','#watch/'+f.id)
  window.scrollTo(0,0)
  setup(f,seek==null||seek===''?(!p?.done&&p?.time||0):Math.max(0,+seek-4),p,{
-  crowd,
+  viewer:data.user?.id, crowd,
   sampleCrowd:!!crowd&&!data.stats.some(r=>r.film===f.id&&r.variant==='exact'),
   size:slotLength(f.duration),picks:()=>picksSection('Co si pustit dál',3),
   start:()=>{activePlayer=true},

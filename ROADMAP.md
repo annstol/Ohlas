@@ -2,14 +2,28 @@
 
 [Obsah](README.md)
 
-Dokončený průchod propojuje katalog, přehrávání, dobrovolné měření, časové značky, koncept, publikaci, graf a doporučení. Změny níže jsou návrhy. Nejsou započtené do výsledků současné verze.
+## Současný stav
 
-| Priorita | Změna | Kdy ji lze uzavřít |
-|---|---|---|
-| 1 | Zpřísnit hesla a naplánovat přechod původních účtů | Registrace a změna hesla sdílejí pravidla, přechod je otestován na kopii bez osobních údajů |
-| 1 | Zpřehlednit souhlas a dobu uchování | Divák před odesláním pozná příjemce, může odstranit lokální i serverovou historii a ověřit výsledek |
-| 1 | Odlišit simulaci u každé známky, doporučení i souhrnu | Při vypnutí ukázek se v žádném pohledu nemíchají umělá a reálná data |
-| 2 | Vyhodnotit rozpoznávání na dobrovolnících | Zveřejněna metodika a počty chyb podle světla a úhlu, včetně varianty pouze s Teachable Machine |
-| 2 | Ověřit užitečnost náhledu scény | Dokončen srovnávací pokus z [projektového zadání](docs/PROJECT.md) |
-| 2 | Zohlednit délku posledního úseku | Rozhodnutí doloženo na příkladu Spring a testy zachovají minimální velikost skupiny |
-| 3 | Oddělit načítání recenzí a seznamu filmů | Na stejném datovém vzorku je doložen menší objem úvodní odpovědi a zachované oprávnění |
+- [x] Katalog, přehrávání, ruční reakce a dobrovolné měření kamerou
+- [x] Koncept a publikace recenze s vybranými scénami
+- [x] Společný a osobní graf, doporučení a shrnutí
+- [x] Automatické testy, 43 z 43
+
+Kroky níže nejsou součástí současné verze.
+
+## 1. Před širším používáním
+
+- [ ] Zapsat výsledek zkoušky M7. Hotovo, když: záznam síťových požadavků při zapnuté kameře je v `evidence`.
+- [ ] Zpřehlednit souhlas a dobu uchování. Hotovo, když: divák před odesláním pozná příjemce, může odstranit lokální i serverovou historii a ověřit výsledek.
+- [ ] Odlišit simulaci u každé známky, doporučení i shrnutí. Hotovo, když: předem napsaný text není označený jako výstup AI a při vypnutí ukázek se nemíchají umělá a reálná data.
+
+## 2. Ověření přínosu a přesnosti
+
+- [ ] Vyhodnotit rozpoznávání na dobrovolnících. Hotovo, když: je zveřejněna metodika a počty chyb podle světla a úhlu, včetně varianty pouze s Teachable Machine.
+- [ ] Ověřit užitečnost náhledu scény. Hotovo, když: je dokončen srovnávací pokus ze [zadání](docs/PROJECT.md).
+- [ ] Zohlednit délku posledního úseku. Hotovo, když: pozornost v závěru lze získat i u sedmi filmů vyjmenovaných ve [výpočtech](docs/ANALYTIKA.md) a testy zachovají minimální velikost skupiny.
+
+## 3. Údržba
+
+- [ ] Odstranit nepoužívané funkce dřívějšího prototypu a jejich testy. Hotovo, když: každý test ověřuje kód, který aplikace volá.
+- [ ] Oddělit načítání recenzí a seznamu filmů. Hotovo, když: na stejném vzorku je doložen menší objem úvodní odpovědi a zachované oprávnění.

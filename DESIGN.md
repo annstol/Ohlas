@@ -2,6 +2,19 @@
 
 [Obsah](README.md) · [Kontrakty API](docs/DATA.md) · [Soukromí](SECURITY.md)
 
+## Technologie
+
+| Vrstva | Volba | Důvod |
+|---|---|---|
+| Rozhraní | HTML, CSS a moduly JavaScriptu bez frameworku | Málo závislostí, moduly lze testovat přímo v Node.js |
+| Graf | D3 (tvar křivky), vlastní SVG | Kontrola nad mezerami v měření |
+| Rozpoznávání | Teachable Machine s TensorFlow.js, MediaPipe | Běží v prohlížeči, viz [ADR 01](docs/decisions/README.md) |
+| Server | Rozhraní Cloudflare Workers | Jeden soubor obslouží stránku i API |
+| Databáze | D1, tedy SQLite přístupné ze serveru přes vazbu `DB` | Relace, unikátní klíče a dávkový zápis |
+| Hesla | Argon2id z `@noble/hashes` | Hotová knihovna místo vlastní kryptografie |
+| Text | OpenAI Responses API, volá pouze server | Klíč `OPENAI_API_KEY` se nedostane do prohlížeče |
+| Sestavení a testy | esbuild, vestavěný `node --test` | Jediné dvě přímé závislosti npm jsou `esbuild` a `@noble/hashes` |
+
 ## Kde vznikají data
 
 ```mermaid
@@ -51,9 +64,10 @@ sequenceDiagram
  D->>B: Palec v čase 00:47
  B->>B: Ověření duplicity a zápis značky
  B->>B: Zvýšení počítadla v úseku
- B->>W: POST measure bez přihlašovací cookie
- W->>S: Vložit nebo nahradit starší revizi
+ Note over B,W: Odesílá se dávka přibližně po 10 s a při ukončení
  alt Přihlášený divák
+  B->>W: POST measure v relaci
+ W->>S: Vložit nebo nahradit starší revizi
   B->>W: POST progress v relaci
   W->>S: Uložit soukromý průběh
  else Host
@@ -82,4 +96,4 @@ Přehrávání je samostatný stav s vlastními posluchači. Při ukončení se 
 - `GET /api/data` sestavuje větší počáteční odpověď. S růstem recenzí roste objem přenosu. Pro větší katalog by měl být detail stránkovaný.
 - Lokální zpracování omezuje přenos videa z kamery, ale spotřebovává výkon zařízení. Časovač 85 ms nezaručuje určitý počet snímků za sekundu.
 - Server během sestavení vloží HTML do balíku. Ostatní zdroje poskytuje vazba `ASSETS`. D1 je dostupná pod `DB`. Změna HTML či serverového kódu vyžaduje nové sestavení.
-- V prohlížeči se načítají lokální soubory TensorFlow.js, Teachable Machine, MediaPipe, D3 a další zdroje. `package-lock.json` pokrývá závislosti npm, nikoli celý obsah adresáře web. Přiložené licenční texty zůstávají u příslušných komponent. Před další distribucí je nutné ověřit původ a oprávnění ke všem médiím.
+- TensorFlow.js, Teachable Machine, MediaPipe, D3 a písma se načítají z vlastní domény. Výjimkou je YouTube: při přehrávání se z `youtube.com` načte skript `iframe_api` a vložený přehrávač, viz [bezpečnost](SECURITY.md#známá-slabá-místa). `package-lock.json` pokrývá závislosti npm, nikoli celý obsah adresáře web. Přiložené licenční texty zůstávají u příslušných komponent. Před další distribucí je nutné ověřit původ a oprávnění ke všem médiím.

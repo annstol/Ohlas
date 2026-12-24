@@ -57,17 +57,20 @@ test('accounts, private drafts, publish, shelf, cross-account isolation and dele
  await call('delete',{film:'7',id})
  assert.equal((await call('data')).reviews.length,0)
 })
-test('measurements independent from accounts, idempotent partial results, separated versions',async()=>{
+test('measurements from distinct accounts, idempotent partial results, separated versions',async()=>{
  const f=movies[0]
+ const orig=cookie
  for(let j=0;j<5;j++){
+ assert.equal((await call('register',{identifier:'viewer'+j,password:'synthetic-passphrase'},true)).status,201)
  const m=new Exposure(f,'exact')
  for(let i=0;i<30;i++)m.sample(i,1000,i<18?'present':'absent')
  m.mark(2,'smile')
  const rows=[...m.rows.values()]
- for(let i=0;i<2;i++)assert.equal((await call('measure',{film:f.id,rows},true)).status,200)
+ for(let i=0;i<2;i++)assert.equal((await call('measure',{film:f.id,rows})).status,200)
  if(j===3)assert.equal((await call('data')).stats.length,0)
- if(j===4){m.mark(2,'up');m.mark(3,'up');await call('measure',{film:f.id,rows},true)}
+ if(j===4){m.mark(2,'up');m.mark(3,'up');await call('measure',{film:f.id,rows})}
  }
+ cookie=orig
  const stats=(await call('data')).stats
  assert.equal(stats[0].score,60);assert.equal(stats[0].smile,5);assert.equal(stats[0].up,1)
  assert.equal(stats[0].nonce,undefined)
@@ -90,7 +93,7 @@ test('real summary survives another visitor, invalidates on deleting a review',a
  globalThis.fetch=async()=>{calls++;return Response.json({output:[{type:'message',content:[{type:'output_text',text:'{"text":"Výsledek"}'}]}]})}
  const film='19'
  await call('review',{film,nickname:'Test',scenes:[],body:'Film se povedl.',rating:4,published:true})
- const r=await worker.fetch(new Request(base+'/api/timeline',{method:'POST',headers:{Origin:base},body:JSON.stringify({film})}),{DB,OPENAI_API_KEY:'mock'})
+ const r=await worker.fetch(new Request(base+'/api/timeline',{method:'POST',headers:{Origin:base,Cookie:cookie},body:JSON.stringify({film})}),{DB,OPENAI_API_KEY:'mock'})
  assert.equal(r.status,200)
  assert.equal((await call('data',null,true)).insights[film],'Výsledek')
  assert.equal((await call('timeline',{film},true)).text,'Výsledek')
@@ -120,16 +123,16 @@ test('distraction requires five consecutive seconds, including a change from tur
 test('three-character username registration and login work without an email address',async()=>{
  const previousCookie=cookie;
  try{
-  assert.equal((await call('register',{identifier:'a1',password:'abc'},true)).status,400)
-  assert.equal((await call('register',{identifier:'a12',password:'ab'},true)).status,400)
-  assert.equal((await call('register',{identifier:'A12',password:'abc'},true)).status,201)
+  assert.equal((await call('register',{identifier:'a1',password:'only-for-testing'},true)).status,400)
+  assert.equal((await call('register',{identifier:'a12',password:'12345678901234'},true)).status,400)
+  assert.equal((await call('register',{identifier:'A12',password:'only-for-testing'},true)).status,201)
   const {user}=await call('data')
   assert.equal(user.username,'a12')
   assert.equal(user.displayName,'a12')
   assert.equal(user.email,null)
-  assert.equal((await call('register',{identifier:'a12',password:'xyz'},true)).status,409)
+  assert.equal((await call('register',{identifier:'a12',password:'only-for-testing'},true)).status,409)
   assert.equal((await call('login',{identifier:'A12',password:'bad'},true)).status,401)
-  assert.equal((await call('login',{identifier:'A12',password:'abc'},true)).status,200)
+  assert.equal((await call('login',{identifier:'A12',password:'only-for-testing'},true)).status,200)
   assert.equal((await call('data')).user.id,user.id)
   assert.equal((await call('login',{identifier:'test@example.com',password:'film-mate-test-pass'},true)).status,200)
  }finally{

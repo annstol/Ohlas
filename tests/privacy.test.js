@@ -13,9 +13,9 @@ const DB={prepare(q){
  return {bind(...x){v=x;return this},first(){return p.get(...v)},all(){return {results:p.all(...v)}},run(){return p.run(...v)}}
 },batch:a=>a.map(b=>b.run())}
 const base='https://test.local'
-function request(path,p,origin=base){
+function request(path,p,origin=base,cookie=''){
  return worker.fetch(new Request(base+'/api/'+path,{
-  method:p?'POST':'GET',headers:{Origin:origin},body:p?JSON.stringify(p):null
+  method:p?'POST':'GET',headers:{Origin:origin,Cookie:cookie},body:p?JSON.stringify(p):null
  }),{DB})
 }
 test('P1 | veřejný stav bez přihlášení neobsahuje knihovnu ani identitu',async()=>{
@@ -48,10 +48,12 @@ test('P3 | registrace oddělí heslo, sůl a otisk relace',async()=>{
 test('P4 | reakce bez kamery nezvyšují počet měřených záznamů',async()=>{
  const film='7'
  for(let i=0;i<5;i++){
+  const registration=await request('register',{identifier:'test'+i,password:crypto.randomUUID()})
+  const cookie=registration.headers.get('Set-Cookie').split(';')[0]
   const m=new Exposure(movies.find(f=>f.id===film),'exact')
   if(i<4)m.sample(0,16000,'present')
   m.mark(1,'up')
-  const r=await request('measure',{film,rows:[...m.rows.values()]})
+  const r=await request('measure',{film,rows:[...m.rows.values()]},base,cookie)
   assert.equal(r.status,200)
  }
  const [row]=(await (await request('data')).json()).stats
@@ -66,4 +68,23 @@ test('P5 | kontext souhrnu vynechá jména a text označený jako spoiler',async
  ])
  assert.deepEqual(ctx.ratings,{count:2,average:4})
  assert.deepEqual(ctx.reviews,[{rating:5,text:'Skvělé tempo',comments:[]}])
+})
+test('P6 | HTML vymezuje skripty a rámce',async()=>{
+ const r=await worker.fetch(new Request(base+'/'),{DB})
+ const csp=r.headers.get('content-security-policy')
+ assert.match(csp,/frame-ancestors 'none'/)
+ assert.match(csp,/script-src 'self'/)
+})
+test('P7 | společný graf vyžaduje relaci a jeden účet má jeden příspěvek v úseku',async()=>{
+ const f=movies[0]
+ const reg=await request('register',{identifier:'jeden',password:crypto.randomUUID()})
+ const cookie=reg.headers.get('Set-Cookie').split(';')[0]
+ for(let i=0;i<5;i++){
+  const m=new Exposure(f,'exact')
+  m.mark(61,'up')
+  const data={film:f.id,rows:[...m.rows.values()]}
+  assert.equal((await request('measure',data)).status,401)
+  assert.equal((await request('measure',data,base,cookie)).status,200)
+ }
+ assert.equal(sql.prepare('SELECT count(*) n FROM film_stats WHERE slot=2').get().n,1)
 })

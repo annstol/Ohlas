@@ -37,16 +37,16 @@ Cesty začínají `/api/`. Kromě data se používá POST s JSON a stejným Orig
 | GET data | všichni | extra, reviews, library, stats, insights a user. Host má user=null. Recenze obsahuje příznak mine, scenes a progress knihovny se dekódují z JSON |
 | register, login | veřejné | identifier a password, případně displayName. Jméno 3–35 písmen ASCII nebo číslic, starší cesta podporuje email. Tělo do 4096 bajtů |
 | logout | relace | odstraní aktuální relaci a vyprázdní cookie |
-| measure | i host | film a rows, 1–56 řádků. Celé nezáporné časy v ms, součet nejvýše velikost intervalu, každé počítadlo do 200, rev do 10 milionů |
+| measure | relace | film a rows, 1–56 řádků. Celé nezáporné časy v ms, součet nejvýše velikost intervalu, každé počítadlo do 200, rev do 10 milionů |
 | save | relace | film a saved. Změní příznak záložky |
 | progress | relace | film, time, marks, graph, done. Server přidá datum. Pole graph má nejvýše 3601 hodnot null nebo celých procent 0–100 |
 | review | relace | film, rating, body, nickname, scenes, spoiler, published. Text se ořízne na 5000 znaků, přezdívka na 35. Publikace vyžaduje oba texty a 1–5 hvězd. Koncept připouští 0 |
 | delete | relace | film a id recenze. Vlastníka určí relace |
 | timeline | i host | film do 80 znaků, tělo do 512 bajtů. Server sestaví kontext, vrátí dostupný text nebo zkusí generování |
-| ai | relace | film, kind a context. Editor používá review, otázky question. Generátor zná také timeline |
+| ai | relace | film, kind a context. Editor používá review, otázky question. Kontext sestavuje prohlížeč, server kontroluje druh a velikost. Přijme i druh timeline, výsledek se ale neuloží jako veřejné shrnutí |
 | film | relace | zachovaná serverová cesta bez tlačítka v katalogu. Název do 85 znaků, rok 1880–2100, délka 10–36000 s, odpověď id |
 
-Společný čteč ostatních JSON těl má mez 128 000 bajtů. Při neplatném vstupu může přijít 400, při chybě přihlášení 401, neplatném původu 403, nepodporované metodě 405, kolizi účtu 409, příliš velkém kontextu AI 413, vyčerpání limitu 429, chybě poskytovatele 502 nebo chybějícím klíči 503.
+Společný čteč ostatních JSON těl má mez 128 000 bajtů. Při neplatném vstupu může přijít 400, při chybě přihlášení 401, neplatném původu 403, nepodporované metodě 405, kolizi účtu 409, příliš velkém kontextu AI 413, vyčerpání limitu 429, chybě poskytovatele 502, chybějícím klíči 503 nebo neočekávané chybě serveru 500.
 
 ## Příklad recenze
 
@@ -71,3 +71,5 @@ Jde o ilustraci formátu. Scény a značky mají nejvýše 150 položek. Čas je
 ```
 
 Příklad odpovídá řádku C v [ručním výpočtu](ANALYTIKA.md). Novější revize 9 se stejným klíčem nahradí hodnoty, později doručená revize 8 se už neuplatní. Na server se zde neposílá uživatelské jméno, čas individuálního gesta ani obraz.
+
+Server používá místo klientského nonce vlastní klíč s předponou v2 odvozený z účtu, filmu, varianty a slotu. Staré řádky bez předpony se do nového grafu nezapočítají. Při shodě klíče se přijme pouze vyšší revize. Host čte dostupný souhrn bez nového volání modelu.

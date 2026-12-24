@@ -1,14 +1,14 @@
 # Jak číst graf a doporučení
 
-[Obsah](../README.md) · [Měření](MERENI.md) · [Dotaz audience](../worker/index.js#L144-L156)
+[Obsah](../README.md) · [Měření](MERENI.md) · [Dotaz audience](../worker/index.js)
 
 ## Jeden film, tři významy čísla
 
 | Údaj | Výpočet | Co z něj nelze vyvodit |
 |---|---|---|
 | Hvězdičky | Průměr známek publikovaných recenzí filmu | Kolik času diváci sledovali obrazovku |
-| Pozornost | Podíl času se stavem seen mezi měřitelnými okamžiky | Souhlas, pochopení či příčinu pohledu stranou |
-| Reakce publika | Podíl záznamů v úseku, které obsahují konkrétní reakci | Počet jedinečných lidí nebo oblibu filmu jako celku |
+| Pozornost | `seen / (seen + away)`, tedy čas sledování obrazovky dělený celým měřeným časem | Souhlas, pochopení či příčinu pohledu stranou |
+| Reakce publika | Podíl záznamů v úseku, které obsahují konkrétní reakci | Počet jedinečných lidí (nové přehrání téhož diváka je další záznam) nebo oblibu filmu jako celku |
 
 Osobní graf používá v jednotlivých úsecích zaokrouhlené `100 × seen / (seen + away)`, při nulovém jmenovateli null. U osobních ikon jsou počty značek. Tři úsměvy ve třech různých sekundách mohou na osobním grafu znamenat 3 a ve společném výpočtu jediný příspěvek s úsměvem.
 
@@ -30,7 +30,7 @@ Film Spring trvá 464 sekund. Je rozdělen do 16 úseků po nejvýše 30 sekund�
 - **Pozornost** je (100 + 50 + 80 + 60 + 100) / 5 = 78 %. Každý kvalifikovaný řádek má stejnou váhu. F přispěl k reakcím a nemá vliv na průměr pozornosti.
 - Odebráním E zůstane pět řádků a jen čtyři měřené. Zveřejnit lze reakce, ale score se vrátí jako null. Odebráním ještě jednoho řádku ze skupiny se skupina do odpovědi vůbec nedostane.
 
-Veřejná skupina musí mít alespoň pět řádků pro stejný film, variantu a úsek. Měřený řádek vyžaduje minimálně 5 000 ms u krátkých a 15 000 ms u delších filmů. Samostatnou podmínkou je alespoň pět takových měřených řádků. Poslední zkrácený úsek má stejný práh. U Spring zbývá 14 s, takže z běžného klienta zde nevznikne platný veřejný průměr pozornosti. Reakce přesto mohou být viditelné.
+Veřejná skupina musí mít alespoň pět řádků pro stejný film, variantu a úsek. Měřený řádek vyžaduje minimálně 5 000 ms u krátkých a 15 000 ms u delších filmů. Samostatnou podmínkou je alespoň pět takových měřených řádků. Poslední zkrácený úsek má stejný práh. U Spring zbývá 14 s, takže z běžného klienta zde nevznikne platný veřejný průměr pozornosti. Reakce přesto mohou být viditelné. Stejné omezení má v katalogu sedm z osmnácti filmů: Spring, Charge, Singularity, Tears of Steel, Cosmos Laundromat, Agent 327 a Glass Half. Náprava je v [plánu](../ROADMAP.md).
 
 ## Vykreslení a orientace
 
@@ -70,4 +70,4 @@ Chybějící hvězdičky nebo pozornost znamenají vynechání příslušného �
 
 Příklad pro podobnost 0,8, žánrovou složku 0,5 a pozornost 85 % dává skóre 0,655. Skóre slouží k řazení, nevyjadřuje pravděpodobnost. Kandidát musí překročit 0,15 a mít vysvětlitelný důvod. Výrazná reakce má alespoň 1,15násobek běžné hodnoty napříč filmy. Důvod může vycházet také z průměru pozornosti žánru alespoň 80 % nebo kladné žánrové preference.
 
-Rozhraní vyloučí tituly z použité historie. Nedostatek výsledků řeší příbuzným žánrem, délkou v toleranci 40 % a při prázdném seznamu změnou žánru podle pozornosti. Bez historie může režim ukázek použít modelový profil Wing It!. Takový výstup není osobní zjištění o novém uživateli.
+Rozhraní vyloučí tituly z použité historie. Nedostatek výsledků doplní nejprve filmy stejného žánru, potom filmy s délkou v toleranci 40 %. Pokud je seznam stále prázdný, nabídne jiný žánr s nejvyšší pozorností diváků. Bez historie může režim ukázek použít modelový profil Wing It!. Takový výstup není osobní zjištění o novém uživateli.

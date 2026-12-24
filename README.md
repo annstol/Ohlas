@@ -2,9 +2,19 @@
 
 **Který film stojí za večer a proč?** Dva filmy mohou mít čtyři hvězdičky. U jednoho se diváci shodnou na skvělém závěru. U druhého závěr rozděluje publikum. Ohlas propojuje hodnocení s průběhem sledování a s komentáři u konkrétních scén. Čtenář si může ověřit, z čeho autor recenze vychází.
 
-[Otevřít aplikaci](https://film-mate.classicpaper16.chatgpt.site/) · [Ukázka k obhajobě](docs/OBHAJOBA.md) · [Bezpečnost a soukromí](SECURITY.md) · [Protokol 41 testů](evidence/testy.txt)
+[Otevřít aplikaci](https://film-mate.classicpaper16.chatgpt.site/) · [Ukázka k obhajobě](docs/OBHAJOBA.md) · [Bezpečnost a soukromí](SECURITY.md) · [Protokol 43 testů](evidence/testy.txt)
 
-**Téma** – recenze filmů · **Rozhraní** – čeština · **Referenční verze** – `3ca1acb996e7bbfd2ef2e29b45ca9d6023c5155d` · **Ověřeno** – 24. 12. 2026
+**Téma** – recenze filmů · **Rozhraní** – čeština · **Automatické testy** – 24. 12. 2026, 43 z 43 · **Ruční zkoušky** – [plán M1–M8](docs/TESTING.md#ruční-zkoušky-k-provedení), zatím bez zapsaných výsledků
+
+## Jak aplikace funguje
+
+1. Divák pustí film a během něj označuje scény tlačítkem nebo klávesou. Kameru může zapnout, ale nemusí.
+2. Pokud ji zapne, modely přímo v prohlížeči odhadnou, zda se dívá na obrazovku, a rozpoznají palec, úsměv, úžas nebo smutek. Aplikace pracuje s výsledkem odhadu, snímky na server neposílá.
+3. Film je rozdělený na úseky po 10 nebo 30 sekundách. Na server odcházejí součty za úsek: kolik času divák sledoval obrazovku, kolik ne a kolik bylo reakcí.
+4. Jakmile má úsek alespoň pět přehrání, zobrazí se ve společném grafu. Průměrná pozornost vyžaduje navíc pět dostatečně dlouhých měření.
+5. Po filmu divák vybere scény, připíše důvod a recenzi uloží jako koncept, nebo zveřejní.
+
+Prohlížečová část je v JavaScriptu bez frameworku. Server používá rozhraní Cloudflare Workers a databázi D1 (SQLite). Přehled je v [architektuře](DESIGN.md#technologie). Technický název projektu v kódu a v adrese je `film-mate`.
 
 ## Jak si ověřit hlavní myšlenku
 
@@ -37,10 +47,12 @@ npm run build
 node --test
 ```
 
-Objemné modely, knihovny a grafické podklady jsou v GitHub verzi zastoupeny kontrolními součty a skriptem pro stažení. Pro místní prohlížení s oddělenou databází viz [postup spuštění](docs/TESTING.md). Samotné otevření HTML ze souboru nestačí. Kód serveru najdeš ve [worker](worker), rozhraní ve [web](web), SQL v [drizzle](drizzle).
+Objemné modely, knihovny a grafické podklady jsou v GitHub verzi zastoupeny kontrolními součty a skriptem pro stažení. Pro místní prohlížení s oddělenou databází viz [postup spuštění](docs/TESTING.md#místní-spuštění). Samotné otevření HTML ze souboru nestačí. Kód serveru najdeš ve [worker](worker), rozhraní ve [web](web), SQL v [drizzle](drizzle).
 
 ## Co je součástí tohoto vydání
 
-Samostatný studijní otisk obsahuje aplikační logiku včetně rozhraní modelů pro prohlížeč, testy a dokumentaci. Z původního sestavení je vynecháno kopírování identifikátoru hostingu. Chybí dva nepoužívané soubory MP4 a jednorázová provozní migrace obnovy účtu. Pro novou databázi slouží migrace 0000 až 0006. Historie Git začíná exportem. V tomto repozitáři nejsou produkční data, přístupové údaje ani původní historie nasazení.
+Repozitář obsahuje kód prohlížečové i serverové části, databázové migrace 0000 až 0006, testy a dokumentaci. Neobsahuje produkční data, přístupové údaje ani historii vývoje před exportem, proto má Git jen několik commitů.
 
-Publikovaný prototyp obsahuje i modelová data. Ukázkové hodnocení, vygenerovaná křivka a předem připravené shrnutí nedokládají skutečné chování publika. Provozní bezpečnost a přesnost rozpoznávání mají samostatné podmínky ověření.
+Publikovaný prototyp obsahuje i modelová data. Ukázkové hodnocení, křivka i shrnutí filmu bez skutečných ohlasů jsou předem připravené v [demo.js](web/demo.js) a nevypovídají o skutečném publiku. Přesnost rozpoznávání výrazu zatím nebyla změřena.
+
+Bezpečnostní změny této verze se vztahují ke kódu v repozitáři. Publikovaná ukázka používá dřívější verzi.

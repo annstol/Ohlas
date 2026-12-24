@@ -14,18 +14,18 @@ function youtube(){
  script.onerror=()=>{ytApi=null;reject()};document.head.append(script)
  })
 }
-function send(rows){
- return api('measure',{film:rows[0].film,rows:rows.map(x=>x.row)},{keepalive:true,credentials:'omit'}).catch(()=>{
- try{localStorage.setItem('pending:'+crypto.randomUUID(),JSON.stringify({film:rows[0].film,rows:rows.map(x=>x.row)}))}catch{}
+function send(rows,viewer){
+ if(!viewer)return Promise.resolve()
+ return api('measure',{film:rows[0].film,rows:rows.map(x=>x.row),viewer},{keepalive:true}).catch(()=>{
+ try{localStorage.setItem('pending:'+viewer+':'+crypto.randomUUID(),JSON.stringify({film:rows[0].film,rows:rows.map(x=>x.row),viewer}))}catch{}
  })
 }
-export async function retry(){
- for(const k of Object.keys(localStorage).filter(k=>k.startsWith('pending:'))){
- try{await api('measure',JSON.parse(localStorage[k]),{credentials:'omit'});localStorage.removeItem(k)}catch{return}
+export async function retry(viewer){
+ if(!viewer)return
+ for(const k of Object.keys(localStorage).filter(k=>k.startsWith('pending:'+viewer+':'))){
+ try{await api('measure',JSON.parse(localStorage[k]));localStorage.removeItem(k)}catch{return}
  }
 }
-window.addEventListener('online',retry)
-retry()
 
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}}
 const kinds=feelings,keyOf={up:'1',down:'2',smile:'3',brow:'4',fear:'5',cry:'6'}
@@ -37,6 +37,7 @@ const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
    otherwise the screen asks where to play it from. Camera and other viewers’ reactions
    are switched on in the room itself. */
 export function setup(f,start,prev,hooks){
+ retry(hooks.viewer)
  const main=$('main'),crowd=hooks.crowd,size=hooks.size
  const choices={...(f.yt?{youtube:'YouTube'}:{}),file:'Soubor ze zařízení',url:'Přímý odkaz MP4',ytlink:'Odkaz YouTube',netflix:'Netflix',amazon:'Prime Video',other:'Jiný přehrávač'}
  const manual=['netflix','amazon','other']
@@ -204,7 +205,7 @@ export function setup(f,start,prev,hooks){
  function save(){
  const packed=[...exposure.dirty].map(r=>({film:f.id,row:{...r}}));exposure.dirty.clear()
  const tasks=[]
- while(packed.length)tasks.push(send(packed.splice(0,50)))
+ while(packed.length)tasks.push(send(packed.splice(0,50),hooks.viewer))
  const graph=exposure.graph().map((v,i)=>v??prior[i]??null)
  return Promise.all([...tasks,hooks.save({time:Math.floor(position),marks,graph,done:finished,date:Date.now()})])
  }

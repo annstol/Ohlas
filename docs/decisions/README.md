@@ -10,7 +10,7 @@ Odesílání kamerového videa by přidalo další přenos a správu záznamů. 
 
 ## ADR 02 · Dva druhy historie
 
-Veřejný graf potřebuje počty a délky. Recenzent potřebuje přesnou sekundu a vlastní text. Společná tabulka by zbytečně propojovala účty s publikovanou statistikou. Oddělené zápisy umožní přispět bez účtu. Nevýhodou je nemožnost ověřit počet jedinečných diváků jen z nonce. Kontrola P4.
+Veřejný graf potřebuje počty a délky. Recenzent potřebuje přesnou sekundu a vlastní text. Společná tabulka by zbytečně propojovala účty s publikovanou statistikou. Veřejný souhrn používá jeden odvozený klíč na účet v každém úseku. Kontrola P4 a P7.
 
 ## ADR 03 · Identita filmu a střih
 

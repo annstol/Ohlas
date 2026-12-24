@@ -11,7 +11,9 @@ const json = (body, status = 200, headers = {}) => Response.json(body, {
 });
 const error = (message, status) => json({ error: message }, status);
 const html = body => new Response(body, {
-  headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+  headers: { 'Content-Type': 'text/html; charset=utf-8',
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.youtube.com/iframe_api https://www.youtube.com/s/player/; style-src 'self' 'unsafe-inline'; frame-src https://www.youtube.com; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'; img-src 'self' data: blob:; media-src 'self' blob: https:; worker-src 'self' blob:; connect-src 'self' blob: data: https://www.youtube.com",
+  'Permissions-Policy':'camera=(self), microphone=()', 'X-Content-Type-Options':'nosniff', 'Cache-Control': 'no-store' },
 });
 const redirect = path => new Response(null, { status: 303, headers: { Location: path, 'Cache-Control': 'no-store' } });
 const cookie = (token, maxAge) => `${cookieName}=${token}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
@@ -82,13 +84,13 @@ async function authenticate(request, db, create) {
     return error('Zadej zobrazované jméno dlouhé 1 až 35 znaků.',400);
   }
   const password = typeof data?.password === 'string' ? data.password : '';
-  if (password.length < 3 || password.length > 128) {
-    return error('Heslo musí mít 3 až 128 znaků.',400);
+  if ((create ? [...password].length < 15 : password.length < 3) || password.length > 128) {
+    return error(create?'Heslo musí mít 15 až 128 znaků.':'Heslo musí mít 3 až 128 znaků.',400);
   }
   const now = Date.now();
   const ip = request.headers.get('CF-Connecting-IP') || 'local';
   const ipBucket = await sha256('ip:' + ip);
-  const loginBucket = await sha256((emailLogin?'email:':'username:') + login);
+  const loginBucket = await sha256((emailLogin?'email:':'username:') + login + ':' + ipBucket);
   await db.batch([
     db.prepare('DELETE FROM auth_attempt WHERE expires_at <= ?').bind(now),
     db.prepare('DELETE FROM account_session WHERE expires_at <= ?').bind(now),
@@ -139,7 +141,7 @@ const invalid=()=>error('Zkontroluj zadané údaje.',400);
 const ok=()=>json({ok:true});
 const all=async stmt=>(await stmt.all()).results;
 const projection='id,film,nickname,rating,body,scenes,spoiler,published,updated';
-import {audienceContext} from '../web/insights.js'
+import {quickSummary,audienceContext} from '../web/insights.js'
 import {sampleInsights} from '../web/demo.js'
 function audience(db,id){
  const query=db.prepare(`SELECT film,variant,slot,COUNT(*) n,
@@ -151,7 +153,7 @@ function audience(db,id){
  sum(CASE WHEN cry>0 THEN 1 ELSE 0 END) cry,
  sum(CASE WHEN seen+away>=CASE WHEN film IN (${movies.filter(m=>slotLength(m.duration)===10).map(m=>"'"+m.id+"'").join(',')}) OR film IN (SELECT id FROM extra_films WHERE duration<=300) THEN 5000 ELSE 15000 END THEN 1 ELSE 0 END) measured,
  avg(CASE WHEN seen+away>=CASE WHEN film IN (${movies.filter(m=>slotLength(m.duration)===10).map(m=>"'"+m.id+"'").join(',')}) OR film IN (SELECT id FROM extra_films WHERE duration<=300) THEN 5000 ELSE 15000 END THEN 100.0*seen/(seen+away) END) score
- FROM film_stats ${id?"WHERE film=? AND variant='exact'":''} GROUP BY film,variant,slot HAVING count(*)>=5`)
+ FROM film_stats WHERE nonce LIKE 'v2:%' ${id?"AND film=? AND variant='exact'":''} GROUP BY film,variant,slot HAVING count(*)>=5`)
  return all(id?query.bind(id):query)
 }
 function snapshot(f,rows,reviews){
@@ -171,7 +173,12 @@ function reusable(entry,revision){
  // Reuse across small changes to the live curve for up to an hour, never across review edits.
  return entry.revision.split(':')[0]===revision.split(':')[0]&&Date.now()-entry.updated<3600000
 }
-async function timelineSummary(req,env){
+async function quota(db,user,key,limit,ttl){
+ const now=Date.now()
+ if(!await allowAttempt(db,key+':'+user.id,now,20,ttl))return false
+ return allowAttempt(db,key,now,limit,ttl)
+}
+async function timelineSummary(req,env,user){
  const p=await parseJson(req,512)
  if(!p||typeof p.film!=='string'||!p.film||p.film.length>80)return invalid()
  const db=env.DB,f=movies.find(x=>x.id===p.film)||await db.prepare('SELECT * FROM extra_films WHERE id=?').bind(p.film).first()
@@ -182,9 +189,10 @@ async function timelineSummary(req,env){
  const {context}=item
  const revision=await revisionFor(item)
  if(reusable(stored,revision))return json({text:stored.body})
+ if(!user)return json({text:quickSummary(context)})
  if(!await allowAttempt(db,'refresh:'+f.id,Date.now(),1,30000))return error('Refreshing',429)
  if(!await allowAttempt(db,'summary:'+f.id,Date.now(),6,3600000))return error('Limit',429)
- const result=await generate(env,{kind:'timeline',context},(k,n,t)=>allowAttempt(db,k,Date.now(),n,t))
+ const result=await generate(env,{kind:'timeline',context},(k,n,t)=>quota(db,user,k,n,t))
  if(!result.ok)return result
  const answer=await result.json()
  await db.prepare('INSERT INTO film_insight(film,revision,body,updated) VALUES(?,?,?,?) ON CONFLICT(film) DO UPDATE SET revision=excluded.revision,body=excluded.body,updated=excluded.updated').bind(f.id,revision,answer.text,Date.now()).run()
@@ -217,8 +225,8 @@ async function api(req,env,path){
  const user=await currentSession(req,db);
  if(path==='data'&&req.method==='GET')return state(db,user);
  if(req.method!=='POST')return error('Tato metoda není povolena.',405);
- if(path==='timeline')return timelineSummary(req,env)
- if(!user&&path!=='measure')return error('Nejdřív se přihlas.',401);
+ if(path==='timeline')return timelineSummary(req,env,user)
+ if(!user)return error('Nejdřív se přihlas.',401);
  if(path==='logout'){
   await db.prepare('DELETE FROM account_session WHERE token_hash=?').bind(user.token_hash).run();
   return json({ok:true},200,{'Set-Cookie':cookie('',0)});
@@ -238,14 +246,17 @@ async function api(req,env,path){
  if(!f)return invalid();
  const id=f.id;
  if(path==='measure'){
+  if(p.viewer&&p.viewer!==user.id)return invalid()
+  if(!await allowAttempt(db,'measure:'+user.id,Date.now(),30,60000))return error('Limit',429)
   if(!Array.isArray(p.rows)||!p.rows.length||p.rows.length>56)return invalid();
   const size=slotLength(f.duration),writes=[];
   for(const row of p.rows){
    const {slot,nonce,rev,seen,away,up,down,smile,brow,variant}=row,fear=row.fear??0,cry=row.cry??0;
    if(!['exact','estimate','other','unmapped'].includes(variant)||typeof nonce!=='string'||!/^[a-f0-9-]{36}$/.test(nonce)||!nat(slot,Math.floor(f.duration/size))||!nat(rev,1e7)||!nat(seen,size*1000)||!nat(away,size*1000-seen)||![up,down,smile,brow,fear,cry].every(v=>nat(v,200)))return invalid();
+   const contribution='v2:'+await sha256(JSON.stringify([user.id,id,variant,slot]))
    writes.push(db.prepare(`INSERT INTO film_stats(film,variant,slot,nonce,revision,seen,away,positive,negative,smile,brows,fear,cry) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
    ON CONFLICT(film,variant,slot,nonce) DO UPDATE SET revision=excluded.revision,seen=excluded.seen,away=excluded.away,positive=excluded.positive,negative=excluded.negative,smile=excluded.smile,brows=excluded.brows,fear=excluded.fear,cry=excluded.cry
-   WHERE revision<excluded.revision`).bind(id,variant,slot,nonce,rev,seen,away,up,down,smile,brow,fear,cry))
+   WHERE revision<excluded.revision`).bind(id,variant,slot,contribution,rev,seen,away,up,down,smile,brow,fear,cry))
   }
   await db.batch(writes);return ok()
  }
@@ -266,7 +277,7 @@ async function api(req,env,path){
  if(path==='delete'){
   await db.prepare('DELETE FROM film_review WHERE author=? AND film=? AND id=?').bind(user.id,id,take(p.id,50)).run();return ok()
  }
- if(path==='ai')return generate(env,p,(key,limit,ttl)=>allowAttempt(db,key,Date.now(),limit,ttl))
+ if(path==='ai')return generate(env,p,(key,limit,ttl)=>quota(db,user,key,limit,ttl))
  return invalid()
 }
 export default {async fetch(request,env){

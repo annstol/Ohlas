@@ -20,7 +20,7 @@ Prahy, časové řady a doporučení jsou pravidla napsaná v JavaScriptu. Ohlas
 4. Při kalibraci se nasbírá devět přijatelných snímků. Absolutní vodorovný úhel je pod 18°, svislý pod 28° a příznak mrknutí pod 0,6. Odchylka obou úhlů od mediánu musí být menší než 6°. Nestabilní sada se sbírá znovu. Pro úsměv, obočí, pohled dolů, koutky a stažení obočí se použijí průměry.
 5. [classify](../web/attention.js#L17-L30) porovná největší relativní odchylku vodorovného a svislého úhlu od kalibrace. Základní meze jsou 23° a 21°. Při dosažení meze, případně nad 80 % meze se skóre pohledu stranou nad 0,42, má geometrie přednost. Jinak se uplatní klasifikace s prahem 0,7. Při nižší jistotě rozhoduje poměr skóre a poloha hlavy.
 6. Klient navíc kontroluje zavření očí, vzdálenost víček v poměru k šířce oka a pohled dolů. Mez mrknutí je 0,62, relativní otevření pod 52 % obvyklé hodnoty, pohled dolů nad maximum z 0,64 a základu + 0,36. Jedno mrknutí ještě nepředstavuje pět sekund odvrácení.
-7. Chybějící tvář sama nestačí k určení odchodu. Je potřeba dříve zaznamenaná tvář, čerstvý výsledek a skóre prázdného záběru nad 0,62. Výpadek delší než 1,4 s může vést k unknown. Při nedostupnosti MediaPipe zůstává jednoduchý odhad Teachable Machine. Bez Teachable Machine lze použít polohu hlavy a mrknutí. Nedostupný model ruky nevypíná model obličeje.
+7. Chybějící tvář sama nestačí k určení odchodu. Je potřeba dříve zaznamenaná tvář, čerstvý výsledek a skóre prázdného záběru nad 0,62. Výpadek delší než 1,4 s může vést k unknown. Při nedostupnosti MediaPipe zůstává jednoduchý odhad Teachable Machine. Bez Teachable Machine lze použít polohu hlavy a mrknutí, odchod ze záběru se však nerozpozná a stav je unknown. Nedostupný model ruky nevypíná model obličeje.
 
 ## Od příznaku ke značce
 
@@ -42,7 +42,7 @@ U smutku se bere menší z hodnot poklesu levého a pravého koutku. Musí dosá
 
 ### Shrnutí publika
 
-[Server](../worker/index.js#L157-L192) načte zveřejněné recenze a přesné agregace. [audienceContext](../web/insights.js) spočítá počet a průměr všech veřejných známek včetně těch s příznakem spoileru. Pro text vybere nejvýše šest posledních recenzí bez příznaku. Delší tělo nad 390 znaků zkrátí na prvních 245 a posledních 140 znaků. Připojí nejvýše dvě poslední neprázdné poznámky na recenzi po 100 znacích s polohou v procentech délky filmu.
+[Server](../worker/index.js) načte zveřejněné recenze a přesné agregace. [audienceContext](../web/insights.js) spočítá počet a průměr všech veřejných známek včetně těch s příznakem spoileru. Pro text vybere nejvýše šest posledních recenzí bez příznaku. Delší tělo nad 390 znaků zkrátí na prvních 245 a posledních 140 znaků. Připojí nejvýše dvě poslední neprázdné poznámky na recenzi po 100 znacích s polohou v procentech délky filmu.
 
 Časová řada se rozdělí do nejvýše deseti skupin. Pokrytí je podíl obsazených úseků skupiny. Pozornost je vážena počtem měřených příspěvků, reakce počtem přehrání. Prázdné skupiny se přeskočí. Závěr se tak nemusí ztratit v průměru celé druhé poloviny.
 
@@ -60,6 +60,6 @@ Po stisknutí tlačítka se použije název, nejvýše 1 600 znaků rozepsaného
 
 - [Generátor](../worker/ai.js) volá `gpt-5.4-mini` přes `/v1/responses`. Žádá JSON, `store: false`, nejvýše 600 výstupních tokenů a čeká nejvýše 22 s. Odpověď musí obsahovat neprázdný text, který se zkrátí na 1 200 znaků.
 - Vstupní kontext po serializaci má strop 12 000 bajtů pro shrnutí a 4 800 pro ostatní režimy. Čeština může v UTF-8 vyžadovat více bajtů než znaků.
-- Sdílený měsíční čítač připustí 110 pokusů podle měsíce UTC, včetně neúspěšných volání po rezervaci. Pro obnovení shrnutí platí ještě jeden pokus za 30 s a šest za hodinu na film. Počet pokusů není finanční zárukou.
+- Měsíční čítač je společný pro všechny uživatele a připustí 110 pokusů podle měsíce UTC, včetně neúspěšných. Na jeden účet připadá nejvýše 20 pokusů měsíčně. Host může číst hotové shrnutí a získat rychlý výpočet. Pro obnovení shrnutí platí ještě jeden pokus za 30 s a šest za hodinu na film. Počet pokusů není finanční zárukou.
 - Revize spojuje otisk verze pravidel, ID a časů recenzí a přítomnosti dat s otiskem kontextu. Při úplné shodě lze uložený text vrátit i po hodině. Shoduje-li se pouze první část, je použitelný méně než hodinu od uložení. Editace nebo odstranění recenze mění první část. Zneplatnění neznamená fyzické vymazání starého řádku.
-- Při čekání rozhraní může zobrazit rychlý výpočet. Současné požadavky na stejný film sdílejí v jedné stránce rozpracované volání. Čistě ukázkový souhrn pochází z demo.js. Testy nahrazují odpověď poskytovatele a nehodnotí literární kvalitu živého výstupu.
+- Při čekání rozhraní může zobrazit rychlý výpočet. Současné požadavky na stejný film sdílejí v jedné stránce rozpracované volání. Shrnutí filmu bez skutečných ohlasů je předem napsaný text z demo.js, při jeho zobrazení se model nevolá. Testy nahrazují odpověď poskytovatele a nehodnotí literární kvalitu živého výstupu.
